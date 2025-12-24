@@ -1,0 +1,7 @@
+﻿using System;
+
+public interface IRequester<T> : ISender<T> 
+    where T : unmanaged,Enum
+{
+    void AddRequest(T tag, Action<IReader> response);
+}
