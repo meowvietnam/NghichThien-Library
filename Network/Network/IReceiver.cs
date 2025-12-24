@@ -1,7 +1,10 @@
 ﻿using System;
 
-public interface IReceiver<T>
-    where T: unmanaged, Enum
+namespace Network
 {
-    void OnMessage(T tag, IReader reader);
+    public interface IReceiver<T>
+        where T: unmanaged, Enum
+    {
+        void OnMessage(T tag, IReader reader);
+    }
 }

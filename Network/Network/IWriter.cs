@@ -1,8 +1,11 @@
 ﻿using System;
 
-public interface IWriter
+namespace Network
 {
-    byte[] Buffer { get; }
-    Span<byte> GetNext(int length);
-    public Span<byte> GetData();
+    public interface IWriter
+    {
+        byte[] Buffer { get; }
+        Span<byte> GetNext(int length);
+        public Span<byte> GetData();
+    }
 }

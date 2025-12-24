@@ -1,18 +1,22 @@
 ﻿using System;
 using System.Runtime.InteropServices;
-[StructLayout(LayoutKind.Auto)]
-public struct Header<T> where T: unmanaged, Enum
+
+namespace Network
 {
-    public T Tag { get; internal set; }
-    public int Length { get; internal set; }
-    public Header(T tag)
+    [StructLayout(LayoutKind.Auto)]
+    public struct Header<T> where T: unmanaged, Enum
     {
-        Tag = tag;
-        Length = 0;
-    }
-    public Header(T tag, int length)
-    {
-        Tag = tag;
-        Length = length; 
+        public T Tag { get; internal set; }
+        public int Length { get; internal set; }
+        public Header(T tag)
+        {
+            Tag = tag;
+            Length = 0;
+        }
+        public Header(T tag, int length)
+        {
+            Tag = tag;
+            Length = length; 
+        }
     }
 }

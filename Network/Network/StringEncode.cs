@@ -1,6 +1,9 @@
 ﻿using System.Text;
 
-public static class StringEncode
+namespace Network
 {
-    public static Encoding Encoding {  get; set; } = Encoding.UTF8;
+    public static class StringEncode
+    {
+        public static Encoding Encoding {  get; set; } = Encoding.UTF8;
+    }
 }

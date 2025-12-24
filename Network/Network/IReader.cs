@@ -1,7 +1,10 @@
 ﻿using System;
 
-public interface IReader
+namespace Network
 {
-    Span<byte> GetNext(int length);
+    public interface IReader
+    {
+        Span<byte> GetNext(int length);
+    }
 }
 

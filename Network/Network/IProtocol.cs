@@ -1,15 +1,18 @@
 ﻿using System;
 using System.Net;
 
-public interface IProtocol<T> : IRequester<T>
-    where T : unmanaged,Enum
+namespace Network
 {
-    IClient<T> Client { get; }
-    IPEndPoint EndPoint { get; }
-    bool IsConnected { get; }
-    long Traffic {  get; }
-    void StartRead();
-    void Disconnect();
-    void OnAddTo(IClient<T> client);
-    void OnRemove(IClient<T> client);
+    public interface IProtocol<T> : IRequester<T>
+        where T : unmanaged,Enum
+    {
+        IClient<T> Client { get; }
+        IPEndPoint EndPoint { get; }
+        bool IsConnected { get; }
+        long Traffic {  get; }
+        void StartRead();
+        void Disconnect();
+        void OnAddTo(IClient<T> client);
+        void OnRemove(IClient<T> client);
+    }
 }

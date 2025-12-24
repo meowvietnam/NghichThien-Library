@@ -1,8 +1,11 @@
-﻿internal static class Utils
+﻿namespace Network
 {
-    public static unsafe int SizeOf<T>()
+    internal static class Utils
     {
-        return sizeof(T);
+        public static unsafe int SizeOf<T>() where T : unmanaged
+        {
+            return sizeof(T);
+        }
     }
 }
 

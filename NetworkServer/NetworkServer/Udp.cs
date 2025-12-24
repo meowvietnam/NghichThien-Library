@@ -2,6 +2,9 @@
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using Network;
+using Network.Extensions;
+
 namespace NetworkServer
 {
     public class Udp<T> : IProtocol<T>

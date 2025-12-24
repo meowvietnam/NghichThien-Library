@@ -1,20 +1,24 @@
 ﻿using System;
-public class Reader : IReader
+
+namespace Network
 {
-    private readonly byte[] buffer;
-    private int position;
-    public Reader(byte[] buffer)
+    public class Reader : IReader
     {
-        this.buffer = buffer; 
-    }
-    public Reader(Span<byte> buffer)
-    {
-       this.buffer = buffer.ToArray();
-    }
-    public Span<byte> GetNext(int len)
-    {
-        var span = buffer.AsSpan(position, len);
-        position += len;
-        return span;
+        private readonly byte[] buffer;
+        private int position;
+        public Reader(byte[] buffer)
+        {
+            this.buffer = buffer; 
+        }
+        public Reader(Span<byte> buffer)
+        {
+            this.buffer = buffer.ToArray();
+        }
+        public Span<byte> GetNext(int len)
+        {
+            var span = buffer.AsSpan(position, len);
+            position += len;
+            return span;
+        }
     }
 }

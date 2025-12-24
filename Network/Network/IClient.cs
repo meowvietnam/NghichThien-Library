@@ -1,20 +1,23 @@
 ﻿using System;
 
-public interface IClient<T>
-    where T: unmanaged,Enum
+namespace Network
 {
-    void OnConnected(IProtocol<T> protocol);
-    void OnMessage(Message<T> message);
-    void OnDisconnected(IProtocol<T> protocol);
-    void OnError(IProtocol<T> protocol,Exception ex);
-    void AddProtocol(IProtocol<T> protocol);
-    void RemoveProtocol(IProtocol<T> protocol);
-    void RemoveProtocol<P>() where P : IProtocol<T>;
-    P GetProtocol<P>() where P: IProtocol<T>;
-    void AddModule(IMessageModule<T> module);
-    void RemoveModule(IMessageModule<T> module);
-    void RemoveModule<M>() where M : IMessageModule<T>;
-    M GetModule<M>() where M : IMessageModule<T>;
-    void AddRequest(IProtocol<T> protocol, T tag, Action<IReader> response);
+    public interface IClient<T>
+        where T: unmanaged,Enum
+    {
+        void OnConnected(IProtocol<T> protocol);
+        void OnMessage(Message<T> message);
+        void OnDisconnected(IProtocol<T> protocol);
+        void OnError(IProtocol<T> protocol,Exception ex);
+        void AddProtocol(IProtocol<T> protocol);
+        void RemoveProtocol(IProtocol<T> protocol);
+        void RemoveProtocol<P>() where P : IProtocol<T>;
+        P GetProtocol<P>() where P: IProtocol<T>;
+        void AddModule(IMessageModule<T> module);
+        void RemoveModule(IMessageModule<T> module);
+        void RemoveModule<M>() where M : IMessageModule<T>;
+        M GetModule<M>() where M : IMessageModule<T>;
+        void AddRequest(IProtocol<T> protocol, T tag, Action<IReader> response);
+    }
 }
 

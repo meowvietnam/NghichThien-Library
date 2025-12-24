@@ -3,111 +3,115 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.Tasks;
+using Network.Extensions;
 
-public class Tcp<T> : IProtocol<T>
-    where T: unmanaged, Enum
+namespace Network
 {
-    private TcpClient client;
-    private NetworkStream stream;
-    public bool IsConnected => client.Connected;
-    public IPEndPoint EndPoint { get; private set; }
-    public long Traffic { get; private set; }
-    public IClient<T> Client { get; private set; }
-    private bool isExecutedDisconnect;
-    public Tcp(TcpClient client)
+    public class Tcp<T> : IProtocol<T>
+        where T: unmanaged, Enum
     {
-        this.client = client;
-        EndPoint = client.Client.RemoteEndPoint as IPEndPoint;
-        stream = client.GetStream();
-    }
+        private TcpClient client;
+        private NetworkStream stream;
+        public bool IsConnected => client.Connected;
+        public IPEndPoint EndPoint { get; private set; }
+        public long Traffic { get; private set; }
+        public IClient<T> Client { get; private set; }
+        private bool isExecutedDisconnect;
+        public Tcp(TcpClient client)
+        {
+            this.client = client;
+            EndPoint = client.Client.RemoteEndPoint as IPEndPoint;
+            stream = client.GetStream();
+        }
 
-    public void StartRead()
-    {
-        isExecutedDisconnect = false;
-        Client.OnConnected(this);
-        _ = ReadLoop();
-    }
-    private async Task ReadLoop()
-    {
-        var headerBuffer = new byte[Utils.SizeOf<Header<T>>()];
-        while (IsConnected)
+        public void StartRead()
+        {
+            isExecutedDisconnect = false;
+            Client.OnConnected(this);
+            _ = ReadLoop();
+        }
+        private async Task ReadLoop()
+        {
+            var headerBuffer = new byte[Utils.SizeOf<Header<T>>()];
+            while (IsConnected)
+            {
+                try
+                {
+                    await ReadFullAsync(headerBuffer, headerBuffer.Length);
+                    var reader = new Reader(headerBuffer);
+                    var header = reader.Read<Header<T>>();
+                    var data = new byte[header.Length];
+                    await ReadFullAsync(data, data.Length);
+                    Traffic += headerBuffer.Length + data.Length;
+                    reader = new Reader(data);
+                    var message = new Message<T>(header.Tag, reader, this);
+                    Client.OnMessage(message);
+                }
+                catch (SocketException)
+                {
+                    Disconnect();
+                    return;
+                }
+                catch (IOException)
+                {
+                    Disconnect();
+                    return;
+                }
+                catch (ObjectDisposedException)
+                {
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    Client.OnError(this, ex);
+                }
+            }
+        }
+        private async Task<int> ReadFullAsync(byte[] buffer, int size)
+        {
+            int offset = 0;
+            while (offset < size)
+            {
+                int r = await stream.ReadAsync(buffer, offset, size - offset);
+                if (r == 0) throw new IOException("Disconnected");
+                offset += r;
+            }
+            return offset;
+        }
+        public void Send(Span<byte> data)
         {
             try
             {
-                await ReadFullAsync(headerBuffer, headerBuffer.Length);
-                var reader = new Reader(headerBuffer);
-                var header = reader.Read<Header<T>>();
-                var data = new byte[header.Length];
-                await ReadFullAsync(data, data.Length);
-                Traffic += headerBuffer.Length + data.Length;
-                reader = new Reader(data);
-                var message = new Message<T>(header.Tag, reader, this);
-                Client.OnMessage(message);
-            }
-            catch (SocketException)
-            {
-                Disconnect();
-                return;
-            }
-            catch (IOException)
-            {
-                Disconnect();
-                return;
-            }
-            catch (ObjectDisposedException)
-            {
-                return;
+                stream.Write(data);
+                Traffic += data.Length;
             }
             catch (Exception ex)
             {
                 Client.OnError(this, ex);
             }
         }
-    }
-    private async Task<int> ReadFullAsync(byte[] buffer, int size)
-    {
-        int offset = 0;
-        while (offset < size)
+        public void Disconnect()
         {
-            int r = await stream.ReadAsync(buffer, offset, size - offset);
-            if (r == 0) throw new IOException("Disconnected");
-            offset += r;
+            if (isExecutedDisconnect)
+            {
+                return;
+            }
+            isExecutedDisconnect = true;
+            stream.Dispose();
+            client.Dispose();
+            Client.OnDisconnected(this);
         }
-        return offset;
-    }
-    public void Send(Span<byte> data)
-    {
-        try
+        void IRequester<T>.AddRequest(T tag, Action<IReader> response)
         {
-            stream.Write(data);
-            Traffic += data.Length;
+            Client.AddRequest(this,tag, response);
         }
-        catch (Exception ex)
+        void IProtocol<T>.OnAddTo(IClient<T> client)
         {
-            Client.OnError(this, ex);
+            Client = client;
         }
-    }
-    public void Disconnect()
-    {
-        if (isExecutedDisconnect)
+        void IProtocol<T>.OnRemove(IClient<T> client)
         {
-            return;
+            Client = null;
         }
-        isExecutedDisconnect = true;
-        stream.Dispose();
-        client.Dispose();
-        Client.OnDisconnected(this);
-    }
-    void IRequester<T>.AddRequest(T tag, Action<IReader> response)
-    {
-        Client.AddRequest(this,tag, response);
-    }
-    void IProtocol<T>.OnAddTo(IClient<T> client)
-    {
-        Client = client;
-    }
-    void IProtocol<T>.OnRemove(IClient<T> client)
-    {
-        Client = null;
     }
 }

@@ -1,23 +1,26 @@
 ﻿using System;
 
-public class Writer : IWriter
+namespace Network
 {
-    public byte[] Buffer { get; private set; }
-    private int position;
-    public Writer(int length)
+    public class Writer : IWriter
     {
-        Buffer = new byte[length];
-    }
-    public Span<byte> GetNext(int length)
-    {
-        var span = Buffer.AsSpan(position,length);
-        position += length;
-        return span;
-    }
+        public byte[] Buffer { get; private set; }
+        private int position;
+        public Writer(int length)
+        {
+            Buffer = new byte[length];
+        }
+        public Span<byte> GetNext(int length)
+        {
+            var span = Buffer.AsSpan(position,length);
+            position += length;
+            return span;
+        }
 
-    public Span<byte> GetData()
-    {
-        var span = Buffer.AsSpan(0, position);
-        return span;
+        public Span<byte> GetData()
+        {
+            var span = Buffer.AsSpan(0, position);
+            return span;
+        }
     }
 }
