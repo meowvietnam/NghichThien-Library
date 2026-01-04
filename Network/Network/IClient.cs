@@ -15,8 +15,8 @@ namespace Network
         P GetProtocol<P>() where P: IProtocol<T>;
         void AddModule(IMessageModule<T> module);
         void RemoveModule(IMessageModule<T> module);
-        void RemoveModule<M>() where M : IMessageModule<T>;
-        M GetModule<M>() where M : IMessageModule<T>;
+        void RemoveModule<TM>() where TM : IMessageModule<T>;
+        TM GetModule<TM>() where TM : IMessageModule<T>;
         void AddRequest(IProtocol<T> protocol, T tag, Action<IReader> response);
     }
 }
