@@ -59,6 +59,7 @@ namespace Network
                 }
                 catch (ObjectDisposedException)
                 {
+                    Disconnect();
                     return;
                 }
                 catch (Exception ex)
