@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -40,6 +40,10 @@ namespace Network
                     await ReadFullAsync(headerBuffer, headerBuffer.Length);
                     var reader = new Reader(headerBuffer);
                     var header = reader.Read<Header<T>>();
+                    if (!Client.ValidatePacketSize(header.Length))
+                    {
+                        throw new InvalidPacketSizeException();
+                    }
                     var data = new byte[header.Length];
                     await ReadFullAsync(data, data.Length);
                     Traffic += headerBuffer.Length + data.Length;
@@ -102,9 +106,9 @@ namespace Network
             client.Dispose();
             Client.OnDisconnected(this);
         }
-        void IRequester<T>.AddRequest(T tag, Action<IReader> response)
+        void IRequester<T>.AddRequest(T tag, Action<IReader> response, int timeoutMilliseconds)
         {
-            Client.AddRequest(this,tag, response);
+            Client.AddRequest(this, tag, response, timeoutMilliseconds);
         }
         void IProtocol<T>.OnAddTo(IClient<T> client)
         {

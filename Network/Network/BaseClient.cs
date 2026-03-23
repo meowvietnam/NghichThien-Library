@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Network
@@ -12,10 +12,31 @@ namespace Network
         protected List<IProtocol<TTag>> Protocols => protocols;
         protected List<IMessageModule<TTag>> Modules => modules;
         protected List<Request<TTag>> Requests => requests;
-        public void AddRequest(IProtocol<TTag> protocol, TTag tag, Action<IReader> response)
+        public async void AddRequest(IProtocol<TTag> protocol, TTag tag, Action<IReader> response, int timeoutMilliseconds = 0)
         {
             var request = new Request<TTag>(tag,response);
-            requests.Add(request);
+            lock (requests)
+            {
+                requests.Add(request);
+            }
+            if (timeoutMilliseconds > 0)
+            {
+                await System.Threading.Tasks.Task.Delay(timeoutMilliseconds);
+                lock (requests)
+                {
+                    requests.Remove(request);
+                    OnTimeout(request);
+                }
+            }
+        }
+
+        public virtual bool ValidatePacketSize(int size)
+        {
+            return size >= 0 && size <= 1024*1024;
+        }
+
+        protected virtual void OnTimeout(Request<TTag> request)
+        {
         }
         protected virtual void OnConnected(IProtocol<TTag> protocol)
         {
@@ -43,13 +64,25 @@ namespace Network
         }
         void IClient<TTag>.OnMessage(Message<TTag> message)
         {
-            for(int i=0;i<requests.Count;i++)
+            List<Request<TTag>> invokedRequests = null;
+            lock (requests)
             {
-                var request = requests[i];
-                if(EqualityComparer<TTag>.Default.Equals(message.Tag,request.Tag))
+                for(int i = requests.Count - 1; i >= 0; i--)
                 {
-                    requests.RemoveAt(i);
-                    request.Invoke(message.Reader);
+                    var request = requests[i];
+                    if(EqualityComparer<TTag>.Default.Equals(message.Tag,request.Tag))
+                    {
+                        requests.RemoveAt(i);
+                        if (invokedRequests == null) invokedRequests = new List<Request<TTag>>();
+                        invokedRequests.Add(request);
+                    }
+                }
+            }
+            if (invokedRequests != null)
+            {
+                for (int i = 0; i < invokedRequests.Count; i++)
+                {
+                    invokedRequests[i].Invoke(message.Reader);
                 }
             }
             for (int i = 0; i < modules.Count; i++)

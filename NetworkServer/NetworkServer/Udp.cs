@@ -92,5 +92,10 @@ namespace NetworkServer
         {
             Client.OnConnected(this);
         }
+
+        public void AddRequest(T tag, Action<IReader> response, int timeoutMilliseconds)
+        {
+            Client.AddRequest(this, tag, response, timeoutMilliseconds);
+        }
     }
 }

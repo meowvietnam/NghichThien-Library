@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace Network
 {
@@ -17,7 +17,8 @@ namespace Network
         void RemoveModule(IMessageModule<T> module);
         void RemoveModule<TM>() where TM : IMessageModule<T>;
         TM GetModule<TM>() where TM : IMessageModule<T>;
-        void AddRequest(IProtocol<T> protocol, T tag, Action<IReader> response);
+        void AddRequest(IProtocol<T> protocol, T tag, Action<IReader> response, int timeoutMilliseconds = 0);
+        bool ValidatePacketSize(int size);
     }
 }
 

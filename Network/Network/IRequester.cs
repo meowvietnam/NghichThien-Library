@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 
 namespace Network
 {
     public interface IRequester<T> : ISender<T> 
         where T : unmanaged,Enum
     {
-        void AddRequest(T tag, Action<IReader> response);
+        void AddRequest(T tag, Action<IReader> response, int timeoutMilliseconds = 0);
     }
 }
