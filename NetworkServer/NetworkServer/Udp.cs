@@ -15,6 +15,8 @@ namespace NetworkServer
         public IPEndPoint EndPoint { get; private set; }
         private IUdpServer<T> server;
         public long Traffic { get; private set; }
+        public long SendTraffic { get; }
+        public long ReceiveTraffic { get; }
 
         public bool IsConnected { get; private set; }
 

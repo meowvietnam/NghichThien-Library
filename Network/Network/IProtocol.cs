@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Net;
 
 namespace Network
@@ -9,7 +9,9 @@ namespace Network
         IClient<T> Client { get; }
         IPEndPoint EndPoint { get; }
         bool IsConnected { get; }
-        long Traffic {  get; }
+        long Traffic { get; }
+        long SendTraffic { get; }
+        long ReceiveTraffic { get; }
         void StartRead();
         void Disconnect();
         void OnAddTo(IClient<T> client);
