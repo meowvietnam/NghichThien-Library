@@ -157,10 +157,49 @@ namespace Network
                         removedProtocol = protocol;
                         protocols.RemoveAt(i);
                         break;
-                    } 
+                    }
                 }
             }
             removedProtocol?.OnRemove(this);
+        }
+        public void TransferProtocol(IProtocol<TTag> protocol, BaseClient<TTag> targetClient)
+        {
+            if (targetClient == this || targetClient == null) return;
+            bool removed = false;
+            lock (protocols)
+            {
+                removed = protocols.Remove(protocol);
+            }
+            if (removed)
+            {
+                protocol.OnRemove(this);
+                targetClient.AddProtocol(protocol);
+            }
+        }
+
+        public void TransferProtocol<TP>(BaseClient<TTag> targetClient) where TP : IProtocol<TTag>
+        {
+            if (targetClient == this || targetClient == null) return;
+
+            IProtocol<TTag> removedProtocol = null;
+            lock (protocols)
+            {
+                for (int i = 0; i < protocols.Count; i++)
+                {
+                    var protocol = protocols[i];
+                    if(protocol is TP)
+                    {
+                        removedProtocol = protocol;
+                        protocols.RemoveAt(i);
+                        break;
+                    } 
+                }
+            }
+            if (removedProtocol != null)
+            {
+                removedProtocol.OnRemove(this);
+                targetClient.AddProtocol(removedProtocol);
+            }
         }
         public void AddModule(IMessageModule<TTag> module)
         {
