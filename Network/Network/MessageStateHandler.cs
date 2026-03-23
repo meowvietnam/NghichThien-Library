@@ -18,6 +18,11 @@ namespace Network
         {
             State?.Handle(message);
         }
+
+        public virtual void OnDisconnect(IProtocol<TTag> protocol)
+        {
+        }
+
         void IMessageModule<TTag>.OnAddTo(IClient<TTag> client)
         {
             Client = client;

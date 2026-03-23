@@ -72,7 +72,7 @@ namespace Network
                 }
             }
         }
-        private async Task<int> ReadFullAsync(byte[] buffer, int size)
+        private async Task ReadFullAsync(byte[] buffer, int size)
         {
             int offset = 0;
             while (offset < size)
@@ -81,7 +81,6 @@ namespace Network
                 if (r == 0) throw new IOException("Disconnected");
                 offset += r;
             }
-            return offset;
         }
         public void Send(Span<byte> data)
         {
@@ -89,6 +88,18 @@ namespace Network
             {
                 stream.Write(data);
                 Traffic += data.Length;
+            }
+            catch (SocketException)
+            {
+                Disconnect();
+            }
+            catch (IOException)
+            {
+                Disconnect();
+            }
+            catch (ObjectDisposedException)
+            {
+                Disconnect();
             }
             catch (Exception ex)
             {

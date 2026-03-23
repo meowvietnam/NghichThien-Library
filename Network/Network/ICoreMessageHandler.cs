@@ -11,5 +11,7 @@ namespace Network
         {
             return HandleTag.Contains(tag);
         }
+
+        void OnDisconnect(IProtocol<T> protocol);
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Network
@@ -8,22 +8,18 @@ namespace Network
     {
         public IClient<T> Client { get;private set; }
         private List<ICoreMessageHandler<T>> handlers = new List<ICoreMessageHandler<T>>();
-        private Queue<ICoreMessageHandler<T>> removeList = new Queue<ICoreMessageHandler<T>>();
-        private void HandleRemove()
-        {
-            while (removeList.Count > 0)
-            {
-                var handler = removeList.Dequeue();
-                handlers.Remove(handler);
-            }
-        }
+
         void IMessageModule<T>.HandleMessage(Message<T> message)
         {
-            HandleRemove();
-            var tag = message.Tag;
-            for (int i = 0; i < handlers.Count; i++)
+            ICoreMessageHandler<T>[] currentHandlers;
+            lock (handlers)
             {
-                var handler = handlers[i];
+                currentHandlers = handlers.ToArray();
+            }
+
+            var tag = message.Tag;
+            foreach (var handler in currentHandlers)
+            {
                 if(handler.IsHandleTag(tag))
                 {
                     handler.Handle(message);
@@ -31,28 +27,55 @@ namespace Network
                 }
             }
         }
+        public virtual void OnDisconnect(IProtocol<T> protocol)
+        {
+            ICoreMessageHandler<T>[] currentHandlers;
+            lock (handlers)
+            {
+                currentHandlers = handlers.ToArray();
+            }
+            foreach (var handler in currentHandlers)
+            {
+                handler.OnDisconnect(protocol);
+            }
+        }
         public void AddHandler(ICoreMessageHandler<T> handler)
         {
-            handlers.Add(handler);
+            lock (handlers)
+            {
+                handlers.Add(handler);
+            }
             handler.OnEnter();
         }
         public void RemoveHandler(ICoreMessageHandler<T> handler)
         {
-            removeList.Enqueue(handler);
-            handler.OnLeave();
-        }
-        public void RemoveHandler<H>() where H : ICoreMessageHandler<T>
-        {
-            for (int i = 0; i < handlers.Count; i++)
+            bool removed = false;
+            lock (handlers)
             {
-                var handler = handlers[i];
-                if (handler is H)
+                removed = handlers.Remove(handler);
+            }
+            if (removed)
+            {
+                handler.OnLeave();
+            }
+        }
+        public void RemoveHandler<TH>() where TH : ICoreMessageHandler<T>
+        {
+            ICoreMessageHandler<T> removedHandler = null;
+            lock (handlers)
+            {
+                for (int i = 0; i < handlers.Count; i++)
                 {
-                    if (removeList.Contains(handler)) continue;
-                    removeList.Enqueue(handler);
-                    return;
+                    var handler = handlers[i];
+                    if (handler is TH)
+                    {
+                        removedHandler = handler;
+                        handlers.RemoveAt(i);
+                        break;
+                    }
                 }
             }
+            removedHandler?.OnLeave();
         }
         void IMessageModule<T>.OnAddTo(IClient<T> client)
         {

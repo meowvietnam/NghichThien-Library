@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Network
 {
@@ -21,10 +22,16 @@ namespace Network
             }
             if (timeoutMilliseconds > 0)
             {
-                await System.Threading.Tasks.Task.Delay(timeoutMilliseconds);
+                await Task.Delay(timeoutMilliseconds);
+                bool isTimeout = false;
+                
                 lock (requests)
                 {
-                    requests.Remove(request);
+                    isTimeout = requests.Remove(request);
+                }
+
+                if (isTimeout)
+                {
                     OnTimeout(request);
                 }
             }
@@ -50,6 +57,15 @@ namespace Network
         }
         void IClient<TTag>.OnDisconnected(IProtocol<TTag> protocol)
         {
+            IMessageModule<TTag>[] currentModules;
+            lock (modules)
+            {
+                currentModules = modules.ToArray();
+            }
+            foreach (var module in currentModules)
+            {
+                module.OnDisconnect(protocol);
+            }
             OnDisconnected(protocol);
         }
         protected virtual void OnError(IProtocol<TTag> protocol,Exception ex) 
@@ -85,80 +101,114 @@ namespace Network
                     invokedRequests[i].Invoke(message.Reader);
                 }
             }
-            for (int i = 0; i < modules.Count; i++)
+
+            IMessageModule<TTag>[] currentModules;
+            lock (modules)
             {
-                var module = modules[i];
+                currentModules = modules.ToArray();
+            }
+
+            foreach (var module in currentModules)
+            {
                 module.HandleMessage(message);
             }
             HandleMessage(message);
         }
         public void AddProtocol(IProtocol<TTag> protocol)
         {
-            protocols.Add(protocol);
+            lock (protocols)
+            {
+                protocols.Add(protocol);
+            }
             protocol.OnAddTo(this);
         }
         public void RemoveProtocol(IProtocol<TTag> protocol)
         {
-            protocols.Remove(protocol);
+            lock (protocols)
+            {
+                protocols.Remove(protocol);
+            }
             protocol.OnRemove(this);
         }
         public TP GetProtocol<TP>() where TP : IProtocol<TTag>
         {
-            foreach (var protocol in protocols)
+            lock (protocols)
             {
-                if (protocol is TP p)
+                foreach (var protocol in protocols)
                 {
-                    return p;
+                    if (protocol is TP p)
+                    {
+                        return p;
+                    }
                 }
             }
             return default(TP);
         }
         public void RemoveProtocol<TP>() where TP : IProtocol<TTag>
         {
-            for (int i = 0; i < protocols.Count; i++)
+            IProtocol<TTag> removedProtocol = null;
+            lock (protocols)
             {
-                var protocol = protocols[i];
-                if(protocol is TP)
+                for (int i = 0; i < protocols.Count; i++)
                 {
-                    protocols.RemoveAt(i);
-                    protocol.OnRemove(this);
-                    return;
-                } 
+                    var protocol = protocols[i];
+                    if(protocol is TP)
+                    {
+                        removedProtocol = protocol;
+                        protocols.RemoveAt(i);
+                        break;
+                    } 
+                }
             }
+            removedProtocol?.OnRemove(this);
         }
         public void AddModule(IMessageModule<TTag> module)
         {
-            modules.Add(module);
+            lock (modules)
+            {
+                modules.Add(module);
+            }
             module.OnAddTo(this);
         }
 
         public void RemoveModule(IMessageModule<TTag> module)
         {
-            modules.Remove(module);
+            lock (modules)
+            {
+                modules.Remove(module);
+            }
             module.OnRemove(this);
         }
 
         public void RemoveModule<TM>() where TM : IMessageModule<TTag>
         {
-            for (int i = 0; i < modules.Count; i++)
+            IMessageModule<TTag> removedModule = null;
+            lock (modules)
             {
-                var module = modules[i];
-                if(module is TM)
+                for (int i = 0; i < modules.Count; i++)
                 {
-                    modules.RemoveAt(i);
-                    module.OnRemove(this);
-                    return;
+                    var module = modules[i];
+                    if(module is TM)
+                    {
+                        removedModule = module;
+                        modules.RemoveAt(i);
+                        break;
+                    }
                 }
             }
+            removedModule?.OnRemove(this);
         }
         public TM GetModule<TM>() where TM : IMessageModule<TTag>
         {
-            for (int i = 0; i < modules.Count; i++)
+            lock (modules)
             {
-                var module = modules[i];
-                if (module is TM m)
+                for (int i = 0; i < modules.Count; i++)
                 {
-                    return m;
+                    var module = modules[i];
+                    if (module is TM m)
+                    {
+                        return m;
+                    }
                 }
             }
             return default(TM);

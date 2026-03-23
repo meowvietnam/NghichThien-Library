@@ -9,5 +9,6 @@ namespace Network
         void OnAddTo(IClient<T> client);
         void OnRemove(IClient<T> client);
         void HandleMessage(Message<T> message);
+        void OnDisconnect(IProtocol<T> protocol);
     }
 }
