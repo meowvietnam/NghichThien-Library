@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Network
 {
@@ -46,6 +47,13 @@ namespace Network
                 handlers.Add(handler);
             }
             handler.OnEnter();
+        }
+        public TH GetHandler<TH>() where TH : ICoreMessageHandler<T>
+        {
+            lock (handlers)
+            {
+                return (TH)handlers.FirstOrDefault(x => x is TH);
+            }
         }
         public void RemoveHandler(ICoreMessageHandler<T> handler)
         {

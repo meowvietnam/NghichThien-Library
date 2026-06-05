@@ -20,5 +20,9 @@ namespace Network
             position += len;
             return span;
         }
+        public void Reset()
+        {
+            position = 0;
+        }
     }
 }

@@ -98,19 +98,20 @@ namespace Network
             {
                 for (int i = 0; i < invokedRequests.Count; i++)
                 {
-                    invokedRequests[i].Invoke(message.Reader);
+                    var reader = message.Reader;
+                    invokedRequests[i].Invoke(reader);
+                    reader.Reset();
                 }
             }
-
             IMessageModule<TTag>[] currentModules;
             lock (modules)
             {
                 currentModules = modules.ToArray();
             }
-
             foreach (var module in currentModules)
             {
                 module.HandleMessage(message);
+                message.Reader.Reset();
             }
             HandleMessage(message);
         }
