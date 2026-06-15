@@ -1,3 +1,4 @@
+using System;
 using MemoryPack;
 
 namespace Network.Extensions
