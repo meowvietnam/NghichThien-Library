@@ -26,9 +26,10 @@ namespace Network.Extensions
         }
         public static void WriteArray(this IWriter @this, IEnumerable<string> values)
         {
-            var len = values.Count();
+            var enumerable = values as string[] ?? values.ToArray();
+            var len = enumerable.Count();
             @this.WriteLen(len);
-            foreach (var item in values)
+            foreach (var item in enumerable)
             {
                 @this.Write(item);
             }
@@ -42,9 +43,10 @@ namespace Network.Extensions
         }
         public static void WriteArray<T>(this IWriter @this, IEnumerable<T> values) where T : unmanaged
         {
-            var len = values.Count();
+            var enumerable = values as T[] ?? values.ToArray();
+            var len = enumerable.Count();
             @this.WriteLen(len);
-            foreach (var item in values)
+            foreach (var item in enumerable)
             {
                 @this.Write(item);
             }

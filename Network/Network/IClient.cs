@@ -17,7 +17,7 @@ namespace Network
         void RemoveModule(IMessageModule<T> module);
         void RemoveModule<TM>() where TM : IMessageModule<T>;
         TM GetModule<TM>() where TM : IMessageModule<T>;
-        void AddRequest(IProtocol<T> protocol, T tag, Action<IReader> response, int timeoutMilliseconds = 0);
+        void AddRequest(IProtocol<T> protocol, T tag, Action<IReader> response, int timeoutMilliseconds = 0, Action<Exception> onError = null);
         bool ValidatePacketSize(int size);
     }
 }

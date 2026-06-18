@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using MemoryPack;
 
-namespace Network.Extensions
+namespace Network.Extensions.MemoryPack
 {
-    public static class SenderUtils3
+    public static class SenderUtils1
     {
         public static void Send<T, V>(this ISender<T> sender, T tag, V value)
             where T : unmanaged, Enum

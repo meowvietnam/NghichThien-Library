@@ -11,9 +11,10 @@ namespace Network.Extensions
         }
         public static void WriteArray<T>(this IWriter @this, IEnumerable<T> values) where T : IMemorySerializable
         {
-            var len = values.Count();
+            var memorySerializables = values as T[] ?? values.ToArray();
+            var len = memorySerializables.Count();
             @this.WriteLen(len);
-            foreach (var item in values)
+            foreach (var item in memorySerializables)
             {
                 @this.Write(item);
             }

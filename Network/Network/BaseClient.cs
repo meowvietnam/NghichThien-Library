@@ -13,18 +13,26 @@ namespace Network
         protected List<IProtocol<TTag>> Protocols => protocols;
         protected List<IMessageModule<TTag>> Modules => modules;
         protected List<Request<TTag>> Requests => requests;
-        public async void AddRequest(IProtocol<TTag> protocol, TTag tag, Action<IReader> response, int timeoutMilliseconds = 0)
+
+        public void AddRequest(IProtocol<TTag> protocol, TTag tag, Action<IReader> response,
+            int timeoutMilliseconds = 0, Action<Exception> onError = null)
         {
-            var request = new Request<TTag>(tag,response);
+            var request = new Request<TTag>(tag, response);
             lock (requests)
             {
                 requests.Add(request);
             }
+
+            _ = CheckTimeout(request, timeoutMilliseconds);
+        }
+
+        private async Task CheckTimeout(Request<TTag> request, int timeoutMilliseconds)
+        {
             if (timeoutMilliseconds > 0)
             {
                 await Task.Delay(timeoutMilliseconds);
-                bool isTimeout = false;
-                
+                var isTimeout = false;
+
                 lock (requests)
                 {
                     isTimeout = requests.Remove(request);
@@ -33,28 +41,34 @@ namespace Network
                 if (isTimeout)
                 {
                     OnTimeout(request);
+                    var exception = new TimeoutException();
+                    request.Throw(exception);
                 }
             }
         }
 
         public virtual bool ValidatePacketSize(int size)
         {
-            return size >= 0 && size <= 1024*1024;
+            return size >= 0 && size <= 1024 * 1024;
         }
 
         protected virtual void OnTimeout(Request<TTag> request)
         {
         }
+
         protected virtual void OnConnected(IProtocol<TTag> protocol)
         {
         }
+
         void IClient<TTag>.OnConnected(IProtocol<TTag> protocol)
         {
             OnConnected(protocol);
         }
+
         protected virtual void OnDisconnected(IProtocol<TTag> protocol)
         {
         }
+
         void IClient<TTag>.OnDisconnected(IProtocol<TTag> protocol)
         {
             IMessageModule<TTag>[] currentModules;
@@ -62,31 +76,37 @@ namespace Network
             {
                 currentModules = modules.ToArray();
             }
+
             foreach (var module in currentModules)
             {
                 module.OnDisconnect(protocol);
             }
+
             OnDisconnected(protocol);
         }
-        protected virtual void OnError(IProtocol<TTag> protocol,Exception ex) 
-        { 
+
+        protected virtual void OnError(IProtocol<TTag> protocol, Exception ex)
+        {
         }
+
         void IClient<TTag>.OnError(IProtocol<TTag> protocol, Exception ex)
         {
             OnError(protocol, ex);
         }
+
         protected virtual void HandleMessage(Message<TTag> message)
         {
         }
+
         void IClient<TTag>.OnMessage(Message<TTag> message)
         {
             List<Request<TTag>> invokedRequests = null;
             lock (requests)
             {
-                for(int i = requests.Count - 1; i >= 0; i--)
+                for (int i = requests.Count - 1; i >= 0; i--)
                 {
                     var request = requests[i];
-                    if(EqualityComparer<TTag>.Default.Equals(message.Tag,request.Tag))
+                    if (EqualityComparer<TTag>.Default.Equals(message.Tag, request.Tag))
                     {
                         requests.RemoveAt(i);
                         if (invokedRequests == null) invokedRequests = new List<Request<TTag>>();
@@ -94,6 +114,7 @@ namespace Network
                     }
                 }
             }
+
             if (invokedRequests != null)
             {
                 for (int i = 0; i < invokedRequests.Count; i++)
@@ -103,34 +124,42 @@ namespace Network
                     reader.Reset();
                 }
             }
+
             IMessageModule<TTag>[] currentModules;
             lock (modules)
             {
                 currentModules = modules.ToArray();
             }
+
             foreach (var module in currentModules)
             {
                 module.HandleMessage(message);
                 message.Reader.Reset();
             }
+
             HandleMessage(message);
         }
+
         public void AddProtocol(IProtocol<TTag> protocol)
         {
             lock (protocols)
             {
                 protocols.Add(protocol);
             }
+
             protocol.OnAddTo(this);
         }
+
         public void RemoveProtocol(IProtocol<TTag> protocol)
         {
             lock (protocols)
             {
                 protocols.Remove(protocol);
             }
+
             protocol.OnRemove(this);
         }
+
         public TP GetProtocol<TP>() where TP : IProtocol<TTag>
         {
             lock (protocols)
@@ -143,8 +172,10 @@ namespace Network
                     }
                 }
             }
+
             return default(TP);
         }
+
         public void RemoveProtocol<TP>() where TP : IProtocol<TTag>
         {
             IProtocol<TTag> removedProtocol = null;
@@ -153,7 +184,7 @@ namespace Network
                 for (int i = 0; i < protocols.Count; i++)
                 {
                     var protocol = protocols[i];
-                    if(protocol is TP)
+                    if (protocol is TP)
                     {
                         removedProtocol = protocol;
                         protocols.RemoveAt(i);
@@ -161,8 +192,10 @@ namespace Network
                     }
                 }
             }
+
             removedProtocol?.OnRemove(this);
         }
+
         public void TransferProtocol(IProtocol<TTag> protocol, BaseClient<TTag> targetClient)
         {
             if (targetClient == this || targetClient == null) return;
@@ -171,6 +204,7 @@ namespace Network
             {
                 removed = protocols.Remove(protocol);
             }
+
             if (removed)
             {
                 protocol.OnRemove(this);
@@ -188,26 +222,29 @@ namespace Network
                 for (int i = 0; i < protocols.Count; i++)
                 {
                     var protocol = protocols[i];
-                    if(protocol is TP)
+                    if (protocol is TP)
                     {
                         removedProtocol = protocol;
                         protocols.RemoveAt(i);
                         break;
-                    } 
+                    }
                 }
             }
+
             if (removedProtocol != null)
             {
                 removedProtocol.OnRemove(this);
                 targetClient.AddProtocol(removedProtocol);
             }
         }
+
         public void AddModule(IMessageModule<TTag> module)
         {
             lock (modules)
             {
                 modules.Add(module);
             }
+
             module.OnAddTo(this);
         }
 
@@ -217,6 +254,7 @@ namespace Network
             {
                 modules.Remove(module);
             }
+
             module.OnRemove(this);
         }
 
@@ -228,7 +266,7 @@ namespace Network
                 for (int i = 0; i < modules.Count; i++)
                 {
                     var module = modules[i];
-                    if(module is TM)
+                    if (module is TM)
                     {
                         removedModule = module;
                         modules.RemoveAt(i);
@@ -236,8 +274,10 @@ namespace Network
                     }
                 }
             }
+
             removedModule?.OnRemove(this);
         }
+
         public TM GetModule<TM>() where TM : IMessageModule<TTag>
         {
             lock (modules)
@@ -251,6 +291,7 @@ namespace Network
                     }
                 }
             }
+
             return default(TM);
         }
     }

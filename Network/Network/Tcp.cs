@@ -213,9 +213,9 @@ namespace Network
             Client?.OnDisconnected(this);
         }
 
-        void IRequester<T>.AddRequest(T tag, Action<IReader> response, int timeoutMilliseconds)
+        void IRequester<T>.AddRequest(T tag, Action<IReader> response, int timeoutMilliseconds,  Action<Exception> onError)
         {
-            Client.AddRequest(this, tag, response, timeoutMilliseconds);
+            Client.AddRequest(this, tag, response, timeoutMilliseconds, onError);
         }
 
         void IProtocol<T>.OnAddTo(IClient<T> client)
