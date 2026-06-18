@@ -26,9 +26,11 @@ namespace NetworkServer
             this.EndPoint = endPoint;
             this.server = server;
         }
-        public void AddRequest(T tag, Action<IReader> response)
+
+        public void AddRequest(T tag, Action<IReader> response, int timeoutMilliseconds = 0,
+            Action<Exception> onError = null)
         {
-            Client.AddRequest(this, tag, response);
+            Client.AddRequest(this, tag, response, timeoutMilliseconds, onError);
         }
 
         public void Disconnect()
@@ -75,6 +77,7 @@ namespace NetworkServer
                 Client.OnError(this, ex);
             }
         }
+
         public void OnMessage(byte[] data)
         {
             try
@@ -90,6 +93,7 @@ namespace NetworkServer
                 Client.OnError(this, ex);
             }
         }
+
         public void StartRead()
         {
             Client.OnConnected(this);

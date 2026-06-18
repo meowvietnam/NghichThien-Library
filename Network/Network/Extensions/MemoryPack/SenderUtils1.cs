@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using MemoryPack;
 
 namespace Network.Extensions.MemoryPack
@@ -10,9 +11,8 @@ namespace Network.Extensions.MemoryPack
             where T : unmanaged, Enum
             where V : IMemoryPackable<V>
         {
-            var header = new Header<T>(tag);
             var bytes = MemoryPackSerializer.Serialize(value);
-            header.Length += bytes.ByteSize();
+            var header = new Header<T>(tag,bytes.Length);
             var writer = new Writer(header.ByteSize() + header.Length);
             writer.Write(header);
             writer.WriteArray(bytes);
@@ -22,9 +22,9 @@ namespace Network.Extensions.MemoryPack
             where T : unmanaged, Enum
             where V : IMemoryPackable<V>
         {
-            var header = new Header<T>(tag);
-            var bytes = MemoryPackSerializer.Serialize(values);
-            header.Length += bytes.ByteSize();
+            var memoryPackables = values as V[] ?? values.ToArray();
+            var bytes = MemoryPackSerializer.Serialize(memoryPackables);
+            var header = new Header<T>(tag,bytes.Length);
             var writer = new Writer(header.ByteSize() + header.Length);
             writer.Write(header);
             writer.WriteArray(bytes);
