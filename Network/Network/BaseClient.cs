@@ -17,12 +17,11 @@ namespace Network
         public void AddRequest(IProtocol<TTag> protocol, TTag tag, Action<IReader> response,
             int timeoutMilliseconds = 0, Action<Exception> onError = null)
         {
-            var request = new Request<TTag>(tag, response);
+            var request = new Request<TTag>(tag, response,onError);
             lock (requests)
             {
                 requests.Add(request);
             }
-
             _ = CheckTimeout(request, timeoutMilliseconds);
         }
 
