@@ -2,6 +2,15 @@ using System;
 
 namespace Network
 {
+    public static class HandleMethod
+    {
+        public static HandleMethod<T> Create<T>(T tag, Func<IReader, ISendActionResult> method)
+            where T : unmanaged, Enum
+        {
+            return new HandleMethod<T>(tag, method);
+        }
+    }
+
     public class HandleMethod<T>
         where T : unmanaged, Enum
     {

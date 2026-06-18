@@ -9,7 +9,7 @@ namespace Network
     {
         private IMessageController<T> controller;
         private HandleMethod<T>[] handleMethods;
-        public MessageControllerRouter(IMessageController<T> controller, params HandleMethod<T>[] handleMethods)
+        public MessageControllerRouter(IMessageController<T> controller, HandleMethod<T>[] handleMethods)
         {
             this.controller = controller;
             this.handleMethods = handleMethods;
