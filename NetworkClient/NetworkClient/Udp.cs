@@ -2,12 +2,15 @@
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Threading;
 using System.Threading.Tasks;
+using Network;
+using Network.Extensions;
 
 namespace NetworkClient
 {
     public class Udp<T> : IProtocol<T>
-    where T : unmanaged, Enum
+        where T : unmanaged, Enum
     {
         public IClient<T> Client { get; private set; }
 
@@ -15,26 +18,34 @@ namespace NetworkClient
 
         public bool IsConnected { get; private set; }
 
-        public long Traffic { get; private set; }
+        private long sendTraffic;
+        private long receiveTraffic;
 
-        private UdpClient udp;
+        public long SendTraffic => Interlocked.Read(ref sendTraffic);
+        public long ReceiveTraffic => Interlocked.Read(ref receiveTraffic);
+        public long Traffic => SendTraffic + ReceiveTraffic;
+
+        private readonly UdpClient udp;
         public Udp(IPEndPoint endPoint, UdpClient udp)
         {
             IsConnected = true;
-            this.EndPoint = endPoint;
+            EndPoint = endPoint;
             this.udp = udp;
             udp.Connect(endPoint);
         }
-        public void AddRequest(T tag, Action<IReader> response)
+
+        public void AddRequest(T tag, Action<IReader> response, int timeoutMilliseconds = 0,
+            Action<Exception> onError = null)
         {
-            Client.AddRequest(this, tag, response);
+            Client?.AddRequest(this, tag, response, timeoutMilliseconds, onError);
         }
 
         public void Disconnect()
         {
             if (!IsConnected) return;
+            IsConnected = false;
             udp.Dispose();
-            Client.OnDisconnected(this);
+            Client?.OnDisconnected(this);
         }
 
         public void OnAddTo(IClient<T> client)
@@ -51,6 +62,7 @@ namespace NetworkClient
             try
             {
                 udp.Send(data.ToArray(), data.Length);
+                Interlocked.Add(ref sendTraffic, data.Length);
             }
             catch (SocketException)
             {
@@ -68,16 +80,16 @@ namespace NetworkClient
             }
             catch (Exception ex)
             {
-                Client.OnError(this, ex);
+                Client?.OnError(this, ex);
             }
         }
         public void OnMessage(byte[] data)
         {
-            Traffic += data.Length;
+            Interlocked.Add(ref receiveTraffic, data.Length);
             var reader = new Reader(data);
             var header = reader.Read<Header<T>>();
             var message = new Message<T>(header.Tag, reader, this);
-            Client.OnMessage(message);
+            Client?.OnMessage(message);
         }
         private async Task ReadLoop()
         {
@@ -90,7 +102,12 @@ namespace NetworkClient
                 }
                 catch (Exception ex)
                 {
-                    Client.OnError(this, ex);
+                    if (!IsConnected)
+                    {
+                        return;
+                    }
+
+                    Client?.OnError(this, ex);
                 }
             }
         }

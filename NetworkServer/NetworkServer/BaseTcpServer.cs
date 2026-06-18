@@ -38,6 +38,11 @@ namespace NetworkServer
                 }
                 catch (Exception ex)
                 {
+                    if (!IsRunning)
+                    {
+                        return;
+                    }
+
                     OnError(ex);
                 }
             }
@@ -55,7 +60,7 @@ namespace NetworkServer
             IsRunning = true;
             listener.Start();
             OnRun();
-            _ = ReadLoop();
+            Task.Run(ReadLoop);
         }
 
         public void Stop()

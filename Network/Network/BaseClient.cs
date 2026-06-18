@@ -17,7 +17,7 @@ namespace Network
         public void AddRequest(IProtocol<TTag> protocol, TTag tag, Action<IReader> response,
             int timeoutMilliseconds = 0, Action<Exception> onError = null)
         {
-            var request = new Request<TTag>(tag, response,onError);
+            var request = new Request<TTag>(protocol, tag, response, onError);
             lock (requests)
             {
                 requests.Add(request);
@@ -105,7 +105,8 @@ namespace Network
                 for (int i = requests.Count - 1; i >= 0; i--)
                 {
                     var request = requests[i];
-                    if (EqualityComparer<TTag>.Default.Equals(message.Tag, request.Tag))
+                    if (ReferenceEquals(message.Protocol, request.Protocol) &&
+                        EqualityComparer<TTag>.Default.Equals(message.Tag, request.Tag))
                     {
                         requests.RemoveAt(i);
                         if (invokedRequests == null) invokedRequests = new List<Request<TTag>>();

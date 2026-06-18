@@ -7,13 +7,21 @@ namespace Network
     {
         private IMessageControllerRouter<T> router;
 
-        protected BaseMessageController()
-        {
-            // ReSharper disable once VirtualMemberCallInConstructor
-            router = UseRouter();
-        }
         public abstract ISender<T> GetSender();
         protected abstract IMessageControllerRouter<T> UseRouter();
+
+        private IMessageControllerRouter<T> Router
+        {
+            get
+            {
+                if (router == null)
+                {
+                    router = UseRouter();
+                }
+
+                return router;
+            }
+        }
 
         protected IMessageControllerRouter<T> UseNormalRouter(HandleMethod<T>[] args)
         {
@@ -26,7 +34,7 @@ namespace Network
         }
         public ISendActionResult Handle(Message<T> message)
         {
-            return router.Handle(message);
+            return Router.Handle(message);
         }
         public virtual void OnEnter()
         {
@@ -34,7 +42,7 @@ namespace Network
         public virtual void OnDisconnect(IProtocol<T> protocol)
         {
         }
-        
+
         public virtual void OnLeave()
         {
         }

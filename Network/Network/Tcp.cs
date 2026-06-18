@@ -50,7 +50,7 @@ namespace Network
             catch
             {
             }
-            
+
             return false;
         }
 
@@ -65,7 +65,7 @@ namespace Network
             isExecutedDisconnect = false;
             Client.OnConnected(this);
             isReading = true;
-            _ = ReadLoop();
+            Task.Run(ReadLoop, cts.Token);
         }
 
         public void StopRead()
@@ -76,14 +76,14 @@ namespace Network
 
         protected virtual void OnReconected()
         {
-            
         }
+
         public void Reconnect(Tcp<T> newSession)
         {
             newSession.StopRead();
             stream?.Dispose();
             client?.Dispose();
-            
+
             if (SetClient(newSession.client))
             {
                 isExecutedDisconnect = false;
@@ -213,7 +213,8 @@ namespace Network
             Client?.OnDisconnected(this);
         }
 
-        void IRequester<T>.AddRequest(T tag, Action<IReader> response, int timeoutMilliseconds,  Action<Exception> onError)
+        void IRequester<T>.AddRequest(T tag, Action<IReader> response, int timeoutMilliseconds,
+            Action<Exception> onError)
         {
             Client.AddRequest(this, tag, response, timeoutMilliseconds, onError);
         }

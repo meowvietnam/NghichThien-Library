@@ -20,7 +20,7 @@ namespace Network.Extensions
                 task.TrySetException(ex);
             }
             @this.AddRequest(tag, OnResponse, timeoutMilliseconds, OnError);
-            @this.Send(tag);
+            @this.Send(tag, body);
             return await task.Task;
         }
         public static async Task<IReader> RequestWait<T, V>(this IRequester<T> @this, T tag, IEnumerable<V> body, int timeoutMilliseconds = 20000)
@@ -37,7 +37,7 @@ namespace Network.Extensions
                 task.TrySetException(ex);
             }
             @this.AddRequest(tag, OnResponse, timeoutMilliseconds, OnError);
-            @this.Send(tag);
+            @this.Send(tag, body);
             return await task.Task;
         }
     }
