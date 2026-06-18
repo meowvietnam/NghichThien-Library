@@ -6,7 +6,7 @@ namespace Network.Extensions
 {
     public static class RequesterUtils3
     {
-        public static async Task<IReader> Request<T>(this IRequester<T> @this, T tag, int timeoutMilliseconds = 20000)
+        public static async Task<IReader> RequestWait<T>(this IRequester<T> @this, T tag, int timeoutMilliseconds = 20000)
             where T : unmanaged, Enum
         {
             var task = new TaskCompletionSource<IReader>();
@@ -26,7 +26,7 @@ namespace Network.Extensions
             return await task.Task;
         }
 
-        public static async Task<IReader> Request<T>(this IRequester<T> @this, T tag, string body,
+        public static async Task<IReader> RequestWait<T>(this IRequester<T> @this, T tag, string body,
             int timeoutMilliseconds = 20000)
             where T : unmanaged, Enum
         {
@@ -47,7 +47,7 @@ namespace Network.Extensions
             return await task.Task;
         }
 
-        public static async Task<IReader> Request<T>(this IRequester<T> @this, T tag, IEnumerable<string> body,
+        public static async Task<IReader> RequestWait<T>(this IRequester<T> @this, T tag, IEnumerable<string> body,
             int timeoutMilliseconds = 20000)
             where T : unmanaged, Enum
         {
@@ -65,7 +65,7 @@ namespace Network.Extensions
             return await task.Task;
         }
 
-        public static async Task<IReader> Request<T, V>(this IRequester<T> @this, T tag, V body, int timeoutMilliseconds = 20000)
+        public static async Task<IReader> RequestWait<T, V>(this IRequester<T> @this, T tag, V body, int timeoutMilliseconds = 20000)
             where T : unmanaged, Enum
             where V : unmanaged
         {
@@ -83,7 +83,7 @@ namespace Network.Extensions
             return await task.Task;
         }
 
-        public static async Task<IReader>  Request<T, V>(this IRequester<T> @this, T tag, IEnumerable<V> body,
+        public static async Task<IReader>  RequestWait<T, V>(this IRequester<T> @this, T tag, IEnumerable<V> body,
             int timeoutMilliseconds = 20000)
             where T : unmanaged, Enum
             where V : unmanaged

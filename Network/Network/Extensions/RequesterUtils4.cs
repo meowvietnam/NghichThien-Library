@@ -6,7 +6,7 @@ namespace Network.Extensions
 {
     public static class RequesterUtils4
     {
-        public static async Task<IReader> Request<T, V>(this IRequester<T> @this, T tag, V body, int timeoutMilliseconds = 20000)
+        public static async Task<IReader> RequestWait<T, V>(this IRequester<T> @this, T tag, V body, int timeoutMilliseconds = 20000)
             where T : unmanaged, Enum
             where V : IMemorySerializable<V>,new()
         {
@@ -23,7 +23,7 @@ namespace Network.Extensions
             @this.Send(tag);
             return await task.Task;
         }
-        public static async Task<IReader> Request<T, V>(this IRequester<T> @this, T tag, IEnumerable<V> body, int timeoutMilliseconds = 20000)
+        public static async Task<IReader> RequestWait<T, V>(this IRequester<T> @this, T tag, IEnumerable<V> body, int timeoutMilliseconds = 20000)
             where T : unmanaged, Enum
             where V : IMemorySerializable<V>, new()
         {
