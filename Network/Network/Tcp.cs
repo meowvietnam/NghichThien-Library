@@ -27,7 +27,10 @@ namespace Network
         private bool isExecutedDisconnect;
         private bool isReading;
         private CancellationTokenSource cts;
-        private readonly SemaphoreSlim sendLock = new SemaphoreSlim(1, 1);
+        private readonly object readLock = new object();
+        private readonly object sendLock = new object();
+        private Task readTask;
+        private Task sendTask = Task.CompletedTask;
 
         public Tcp(TcpClient client)
         {
@@ -56,16 +59,24 @@ namespace Network
 
         public void StartRead()
         {
-            if (stream == null)
+            lock (readLock)
             {
-                Disconnect();
-                return;
-            }
+                if (stream == null)
+                {
+                    Disconnect();
+                    return;
+                }
 
-            isExecutedDisconnect = false;
-            Client.OnConnected(this);
-            isReading = true;
-            Task.Run(ReadLoop, cts.Token);
+                if (isReading && readTask != null && !readTask.IsCompleted)
+                {
+                    return;
+                }
+
+                isExecutedDisconnect = false;
+                isReading = true;
+                Client.OnConnected(this);
+                readTask = Task.Run(ReadLoop, cts.Token);
+            }
         }
 
         public void StopRead()
@@ -88,7 +99,10 @@ namespace Network
             {
                 isExecutedDisconnect = false;
                 isReading = true;
-                _ = ReadLoop();
+                lock (readLock)
+                {
+                    readTask = Task.Run(ReadLoop, cts.Token);
+                }
                 OnReconected();
             }
             else
@@ -156,18 +170,39 @@ namespace Network
             }
         }
 
-        public async Task SendAsync(byte[] data)
+        public Task SendAsync(byte[] data)
         {
-            await sendLock.WaitAsync();
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            lock (sendLock)
+            {
+                sendTask = SendQueuedAsync(sendTask, data);
+                return sendTask;
+            }
+        }
+
+        private async Task SendQueuedAsync(Task previousSend, byte[] data)
+        {
             try
             {
+                try
+                {
+                    await previousSend.ConfigureAwait(false);
+                }
+                catch
+                {
+                    // Each queued send reports its own error below.
+                }
+
                 if (stream == null)
                 {
                     Disconnect();
                     return;
                 }
-
-                await stream.WriteAsync(data, cts.Token);
+                await stream.WriteAsync(data, 0, data.Length, cts.Token).ConfigureAwait(false);
                 Interlocked.Add(ref sendTraffic, data.Length);
             }
             catch (OperationCanceledException)
@@ -188,10 +223,6 @@ namespace Network
             catch (Exception ex)
             {
                 Client?.OnError(this, ex);
-            }
-            finally
-            {
-                sendLock.Release();
             }
         }
 
