@@ -48,7 +48,7 @@ namespace Network
 
         public virtual bool ValidatePacketSize(int size)
         {
-            return size >= 0 && size <= 1024 * 1024;
+            return size >= 0 && size <= 10 * 1024 * 1024;
         }
 
         protected virtual void OnTimeout(Request<TTag> request)
